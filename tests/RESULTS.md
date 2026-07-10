@@ -68,3 +68,31 @@ All 14 sanity test cases (S-01 to S-11, H-01, H-04, H-05) have been verified and
 - **Database Restoration**: Successful
 - **Recovery Window**: 2208 ms (took 4 probe cycles to resume)
 - **Graceful Behavior**: Server did not hang or crash during the database disconnect, and automatically re-established pool connections on database boot.
+
+## Phase 2 Verification & Test Results
+
+### 1. Log Hygiene (L-01 to L-07)
+All sanity and validation checks passed successfully:
+- **L-01/L-02**: Staging mode cleanly processes files. Non-whitelisted `client/src/LoggerTest.tsx` has `console.log` stripped, while whitelisted files `client/src/App.tsx` and `client/src/main.tsx` retain their logging statements.
+- **L-03**: Production mode successfully removes all log levels (`console.log`, `console.warn`, `console.debug`, `console.error`) across the codebase.
+- **L-04**: Log summaries are uploaded to MinIO S3 bucket `fabrik-sandbox` under key format `logs/hygiene/staging-*.log` and `logs/hygiene/production-*.log`.
+- **L-05**: Run twice idempotently without modifying clean files.
+- **L-06/L-07**: Empty directory targets or invalid mode selections gracefully exit 1 with standard usage error logs.
+
+### 2. Deployment Scripts (D-01 to D-06)
+- **D-01/D-02**: Successful deployment verification runs for `deploy-private.sh staging` and `deploy-fabrik.sh staging` exiting 0.
+- **D-03**: Deploy logs successfully stored in S3 under `logs/deploy/private-staging-*.log` and `logs/deploy/fabrik-staging-*.log`.
+- **D-04**: Deployment failures correctly log failure to local log files and upload error logs to S3 before exiting 1 (tested with active container stop loop during deployment).
+- **D-05**: Usage errors correctly exit with code 1.
+- **D-06**: Production deployment target logs uploaded to S3 path `logs/deploy/private-production-*.log`.
+
+### 3. Database & Storage Snapshots (S-01 to S-05)
+- **S-01/S-02**: Postgres database dumps are successfully extracted, compressed with gzip, and uploaded to `snapshots/postgres/postgres-{timestamp}.sql.gz` containing valid `pg_dump` headers.
+- **S-03**: MongoDB database dumps are successfully extracted, compressed, and uploaded to `snapshots/mongo/mongo-{timestamp}.archive.gz` containing system metadata and user databases.
+- **S-04**: Both scripts fail gracefully on database outage, exiting 1 with clean errors and preventing S3 corrupted file uploads.
+- **S-05**: Snapshot filenames are unique per run based on UTC ISO-timestamps.
+
+### 4. MongoDB Health Check Integration (M-01, M-02)
+- **M-01**: MongoDB health status successfully mapped to `/api/health` returning `mongo: "healthy"`.
+- **M-02**: MongoDB service outage correctly drops stack status to `"degraded"` and maps dependency health to `"mongo": "unhealthy"` without crashing or blocking API operations.
+

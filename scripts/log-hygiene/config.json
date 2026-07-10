@@ -1,0 +1,8 @@
+{
+  "staging": {
+    "keep_logs_in": [
+      "src/App.tsx",
+      "src/main.tsx"
+    ]
+  }
+}

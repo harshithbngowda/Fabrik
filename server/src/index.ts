@@ -15,6 +15,7 @@ import { runMigrations } from './db/migrate';
 import { authRoutes } from './modules/auth/auth.routes';
 import { db } from './db';
 import { storageService } from './modules/storage/minio-storage.service';
+import { pingMongo } from './modules/health/mongo-health';
 
 // Extend Fastify Instance to recognize the authenticate decorator
 declare module 'fastify' {
@@ -53,6 +54,7 @@ app.register(authRoutes, { prefix: '/api/auth' });
 app.get('/api/health', async (_req, reply) => {
   let postgresStatus = 'healthy';
   let storageStatus = 'healthy';
+  let mongoStatus = 'healthy';
 
   try {
     // Simple query to verify DB connection
@@ -70,8 +72,21 @@ app.get('/api/health', async (_req, reply) => {
     storageStatus = 'unhealthy';
   }
 
-  const isUnhealthy = postgresStatus === 'unhealthy' || storageStatus === 'unhealthy';
-  const status = isUnhealthy ? 'unhealthy' : 'healthy';
+  try {
+    const isMongoAlive = await pingMongo();
+    if (!isMongoAlive) {
+      mongoStatus = 'unhealthy';
+    }
+  } catch (err) {
+    mongoStatus = 'unhealthy';
+  }
+
+  let status = 'healthy';
+  if (postgresStatus === 'unhealthy' || storageStatus === 'unhealthy') {
+    status = 'unhealthy';
+  } else if (mongoStatus === 'unhealthy') {
+    status = 'degraded';
+  }
 
   return reply.send({
     status,
@@ -81,6 +96,7 @@ app.get('/api/health', async (_req, reply) => {
     dependencies: {
       postgres: postgresStatus,
       storage:  storageStatus,
+      mongo:    mongoStatus,
     },
   });
 });

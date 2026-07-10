@@ -1,0 +1,9 @@
+{
+  "name": "fabrik-utils",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "minio": "^7.1.3"
+  }
+}

@@ -62,9 +62,16 @@ services:
       # Auth
       JWT_SECRET: ${JWT_SECRET:-change_me_in_production}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      # MongoDB
+      MONGO_HOST: mongo
+      MONGO_PORT: "27017"
+      MONGO_USER: ${MONGO_USER:-fabrik}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:-fabriksecret}
+      MONGO_DB: ${MONGO_DB:-fabrikdb}
     depends_on:
       - postgres
       - storage
+      - mongo
     networks:
       - fabrik-net
     restart: unless-stopped
@@ -98,6 +105,21 @@ services:
       - minio_data:/data
     networks:
       - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # mongo — MongoDB 7 Document Database
+  # --------------------------------------------------------------------------
+  mongo:
+    image: mongo:7-jammy
+    networks:
+      - fabrik-net
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-fabrik}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-fabriksecret}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-fabrikdb}
     restart: unless-stopped
 
   # --------------------------------------------------------------------------
@@ -149,3 +171,4 @@ networks:
 volumes:
   pg_data:
   minio_data:
+  mongo_data:
