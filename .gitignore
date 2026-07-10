@@ -1,0 +1,33 @@
+# Secrets
+.env
+
+# Node
+node_modules/
+dist/
+
+# Build artifacts
+client/dist/
+client/.vite/
+
+# Runtime logs (bind-mounted from containers)
+logs/*.log
+
+# Local runtime binaries & data (for non-docker fallback)
+local_bin/
+local_data/
+temp/
+
+# Docker override (contains dev port bindings, not for CI)
+infra/docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln

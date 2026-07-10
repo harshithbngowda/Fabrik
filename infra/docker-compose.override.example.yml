@@ -1,0 +1,27 @@
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Fabrik DevOps Sandbox — Phase 1  ·  Dev port overrides
+#
+# Copy this file to docker-compose.override.yml to expose internal service
+# ports on the host for local dev tooling (psql, DBeaver, mc, MinIO console).
+#
+# These ports are intentionally absent from docker-compose.yml so the default
+# "docker compose up" reflects the production-like posture where the gateway
+# is the only host-facing entry point.
+#
+# Usage:
+#   cp infra/docker-compose.override.example.yml infra/docker-compose.override.yml
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.override.yml up
+# ---------------------------------------------------------------------------
+
+services:
+
+  postgres:
+    ports:
+      - "${DB_PORT_HOST:-5432}:5432"        # psql, DBeaver, TablePlus …
+
+  storage:
+    ports:
+      - "${MINIO_API_PORT_HOST:-9000}:9000"    # mc CLI, SDK direct calls
+      - "${MINIO_CONSOLE_PORT_HOST:-9001}:9001" # MinIO web console

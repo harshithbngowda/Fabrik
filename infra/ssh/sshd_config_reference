@@ -1,0 +1,21 @@
+# Hardened SSH Config Reference for Docker Sandbox
+Port 2222
+Protocol 2
+MaxAuthTries 3
+
+# Key-based authentication only
+PubkeyAuthentication yes
+PasswordAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin no
+
+# Session timeout
+ClientAliveInterval 300
+ClientAliveCountMax 2
+
+# Logging
+SyslogFacility AUTH
+LogLevel INFO
+
+# Subsystem
+Subsystem sftp internal-sftp

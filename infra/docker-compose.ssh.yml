@@ -1,0 +1,33 @@
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Sandbox Reference Containers for SSH Hardening Verification
+# Run: docker compose -f infra/docker-compose.ssh.yml up --build -d
+# ---------------------------------------------------------------------------
+
+services:
+  ssh-client-host:
+    build:
+      context: ./ssh
+      dockerfile: Dockerfile
+    ports:
+      - "2222:2222"
+    volumes:
+      - ./ssh/sshd_config_reference:/etc/ssh/sshd_config:ro
+    networks:
+      - ssh-net
+
+  ssh-server-host:
+    build:
+      context: ./ssh
+      dockerfile: Dockerfile
+    ports:
+      - "2223:2222"
+    volumes:
+      - ./ssh/sshd_config_reference:/etc/ssh/sshd_config:ro
+    networks:
+      - ssh-net
+
+networks:
+  ssh-net:
+    driver: bridge

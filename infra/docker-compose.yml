@@ -1,0 +1,151 @@
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Fabrik DevOps Sandbox — Phase 1
+# Run from repo root: docker compose -f infra/docker-compose.yml up
+#
+# Port policy: only the gateway is host-exposed (port 8080).
+# Postgres and MinIO ports are intentionally absent — copy
+# docker-compose.override.example.yml → docker-compose.override.yml
+# to expose them for local dev tooling.
+# ---------------------------------------------------------------------------
+
+services:
+
+  # --------------------------------------------------------------------------
+  # gateway — Nginx reverse proxy, the only host-facing entry point
+  # --------------------------------------------------------------------------
+  gateway:
+    build:
+      context: ../gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    depends_on:
+      - client
+      - server
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # client — Vite/React placeholder, served by Nginx
+  # --------------------------------------------------------------------------
+  client:
+    build:
+      context: ../client
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # server — Fastify API server (auth, health, future modules)
+  # --------------------------------------------------------------------------
+  server:
+    build:
+      context: ../server
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: "4000"
+      # Database
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-fabrik}
+      DB_USER: ${DB_USER:-fabrik}
+      DB_PASSWORD: ${DB_PASSWORD:-fabrik_secret}
+      # Object storage
+      MINIO_ENDPOINT: storage
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-fabrik-sandbox}
+      # Auth
+      JWT_SECRET: ${JWT_SECRET:-change_me_in_production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+    depends_on:
+      - postgres
+      - storage
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # postgres — PostgreSQL 16, migrations run on server startup
+  # --------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-fabrik}
+      POSTGRES_USER: ${DB_USER:-fabrik}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fabrik_secret}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # storage — MinIO S3-compatible object store
+  # No host ports here; see docker-compose.override.example.yml for dev access.
+  # --------------------------------------------------------------------------
+  storage:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio_data:/data
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # health-aggregator — polls all services on a fixed interval,
+  # appends one JSON line per cycle to ./logs/health.log.
+  # Writer is behind an interface; Phase 2 swaps the file sink for S3.
+  # --------------------------------------------------------------------------
+  health-aggregator:
+    build:
+      context: ../scripts/health-aggregator
+    environment:
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-15}
+      LOG_PATH: /logs/health.log
+      # HTTP health endpoints probed directly (bypasses gateway for client/server)
+      GATEWAY_HEALTH_URL: http://gateway/health
+      CLIENT_HEALTH_URL: http://client/health
+      SERVER_HEALTH_URL: http://server:4000/api/health
+      # Direct DB + storage reachability (Stage 4 — stubs in Stage 1)
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-fabrik}
+      DB_USER: ${DB_USER:-fabrik}
+      DB_PASSWORD: ${DB_PASSWORD:-fabrik_secret}
+      MINIO_ENDPOINT: storage
+      MINIO_PORT: "9000"
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - ../logs:/logs
+    depends_on:
+      - gateway
+      - server
+      - client
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  fabrik-net:
+    driver: bridge
+
+# ---------------------------------------------------------------------------
+# Named volumes (data that must survive container restarts)
+# ---------------------------------------------------------------------------
+volumes:
+  pg_data:
+  minio_data:

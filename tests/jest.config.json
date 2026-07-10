@@ -1,0 +1,7 @@
+{
+  "preset": "ts-jest",
+  "testEnvironment": "node",
+  "testMatch": ["**/sanity/**/*.test.ts"],
+  "verbose": true,
+  "testTimeout": 10000
+}

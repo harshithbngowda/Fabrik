@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# Fabrik DevOps Sandbox — Phase 1  ·  Configuration Schema
+#
+# All runtime values are supplied via environment variables.
+# This file is the canonical schema reference — it documents every
+# configurable value, its env var name, type, and default.
+#
+# Phase 5 will build an IT-admin-facing config system on top of this schema.
+# Until then, operators set values in .env (see .env.example).
+# ---------------------------------------------------------------------------
+
+gateway:
+  port:                  { env: GATEWAY_PORT,            type: integer, default: 8080 }
+
+server:
+  port:                  { env: PORT,                    type: integer, default: 4000 }
+  node_env:              { env: NODE_ENV,                type: string,  default: development }
+  jwt_secret:            { env: JWT_SECRET,              type: string,  default: null, secret: true }
+  jwt_expires_in:        { env: JWT_EXPIRES_IN,          type: string,  default: "15m" }
+  # NOTE: No refresh-token flow in Phase 1. Expiry means re-login.
+  # See SOLUTION.md §Known Limitations.
+
+database:
+  host:                  { env: DB_HOST,                 type: string,  default: postgres }
+  port:                  { env: DB_PORT,                 type: integer, default: 5432 }
+  name:                  { env: DB_NAME,                 type: string,  default: fabrik }
+  user:                  { env: DB_USER,                 type: string,  default: fabrik }
+  password:              { env: DB_PASSWORD,             type: string,  default: null, secret: true }
+
+storage:
+  endpoint:              { env: MINIO_ENDPOINT,          type: string,  default: storage }
+  port:                  { env: MINIO_PORT,              type: integer, default: 9000 }
+  use_ssl:               { env: MINIO_USE_SSL,           type: boolean, default: false }
+  access_key:            { env: MINIO_ACCESS_KEY,        type: string,  default: null, secret: true }
+  secret_key:            { env: MINIO_SECRET_KEY,        type: string,  default: null, secret: true }
+  bucket:                { env: MINIO_BUCKET,            type: string,  default: fabrik-sandbox }
+
+health_aggregator:
+  poll_interval_seconds: { env: POLL_INTERVAL_SECONDS,   type: integer, default: 15 }
+  log_path:              { env: LOG_PATH,                type: string,  default: /logs/health.log }
+  # Phase 2: swap log_path for an S3 sink — only the writer module changes.
+
+ssh:
+  port:                  { env: SSH_PORT,                type: integer, default: 2222 }
+  # See docs/SSH_ACCESS.md for the full hardening runbook.
