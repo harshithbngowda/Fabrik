@@ -14,9 +14,11 @@ COPY tsconfig.json ./
 COPY src/ ./src/
 RUN node_modules/.bin/tsc
 
-# ── Stage 2: lean runtime image (no node_modules needed) ───────────────────
+# ── Stage 2: lean runtime image ───────────────────────────────────────────
 FROM node:20-alpine AS runtime
 WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 
 # /logs is mounted from the host via docker-compose volumes.

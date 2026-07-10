@@ -50,7 +50,7 @@ export class MinioStorageService implements BlobStorage {
       const stat = await this.client.statObject(bucketName, key);
       
       // MinIO metadata keys are often returned in lowercase or custom metadata fields
-      const contentType = stat.metaData['content-type'] || stat.contentType || 'application/octet-stream';
+      const contentType = (stat as any).metaData?.['content-type'] || (stat as any).contentType || 'application/octet-stream';
 
       return {
         data: Buffer.concat(chunks),

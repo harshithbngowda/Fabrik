@@ -20,7 +20,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package*.json tsconfig.json ./
 COPY src/ ./src/
-RUN node_modules/.bin/tsc
+RUN node_modules/.bin/tsc && cp -r src/db/migrations dist/db/migrations
 
 # ── Stage 3: lean runtime image ────────────────────────────────────────────
 FROM node:20-alpine AS runtime
