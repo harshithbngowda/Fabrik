@@ -71,6 +71,8 @@ services:
       # RTC signaling service
       RTC_HOST: rtc
       RTC_PORT: "4001"
+    deploy:
+      replicas: 3
     depends_on:
       - postgres
       - storage
@@ -192,8 +194,8 @@ services:
       context: ../rtc
     environment:
       RTC_PORT: "4001"
-    ports:
-      - "4001:4001"
+    deploy:
+      replicas: 3
     networks:
       - fabrik-net
     restart: unless-stopped
@@ -233,6 +235,23 @@ services:
     networks:
       - fabrik-net
     restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # load-balancer — Nginx load balancer for server and RTC replicas (Phase 4)
+  # --------------------------------------------------------------------------
+  load-balancer:
+    image: nginx:alpine
+    volumes:
+      - ../load-balancer/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8081:8081"
+    networks:
+      - fabrik-net
+    depends_on:
+      - server
+      - rtc
+    restart: unless-stopped
+
 
 # ---------------------------------------------------------------------------
 # Networks

@@ -1,45 +1,46 @@
-# ---------------------------------------------------------------------------
-# Fabrik DevOps Sandbox — Phase 1  ·  Configuration Schema
-#
-# All runtime values are supplied via environment variables.
-# This file is the canonical schema reference — it documents every
-# configurable value, its env var name, type, and default.
-#
-# Phase 5 will build an IT-admin-facing config system on top of this schema.
-# Until then, operators set values in .env (see .env.example).
-# ---------------------------------------------------------------------------
+# Fabrik Sandbox — Central Configuration
+# Edit this file to configure deployments without touching internal code
 
-gateway:
-  port:                  { env: GATEWAY_PORT,            type: integer, default: 8080 }
+deployment:
+  target: private          # private | fabrik
+  environment: staging     # staging | production
 
-server:
-  port:                  { env: PORT,                    type: integer, default: 4000 }
-  node_env:              { env: NODE_ENV,                type: string,  default: development }
-  jwt_secret:            { env: JWT_SECRET,              type: string,  default: null, secret: true }
-  jwt_expires_in:        { env: JWT_EXPIRES_IN,          type: string,  default: "15m" }
-  # NOTE: No refresh-token flow in Phase 1. Expiry means re-login.
-  # See SOLUTION.md §Known Limitations.
+network:
+  gateway_port: 8080
+  load_balancer_port: 8081
+  gitea_port: 3030
+  woodpecker_port: 8000
+  rtc_port: 4001
 
 database:
-  host:                  { env: DB_HOST,                 type: string,  default: postgres }
-  port:                  { env: DB_PORT,                 type: integer, default: 5432 }
-  name:                  { env: DB_NAME,                 type: string,  default: fabrik }
-  user:                  { env: DB_USER,                 type: string,  default: fabrik }
-  password:              { env: DB_PASSWORD,             type: string,  default: null, secret: true }
+  postgres:
+    user: fabrik
+    password: change_me
+    db: fabrik
+  mongo:
+    user: fabrik
+    password: fabriksecret
+    db: fabrikdb
 
 storage:
-  endpoint:              { env: MINIO_ENDPOINT,          type: string,  default: storage }
-  port:                  { env: MINIO_PORT,              type: integer, default: 9000 }
-  use_ssl:               { env: MINIO_USE_SSL,           type: boolean, default: false }
-  access_key:            { env: MINIO_ACCESS_KEY,        type: string,  default: null, secret: true }
-  secret_key:            { env: MINIO_SECRET_KEY,        type: string,  default: null, secret: true }
-  bucket:                { env: MINIO_BUCKET,            type: string,  default: fabrik-sandbox }
+  bucket: fabrik-sandbox
+  endpoint: http://storage:9000
+  access_key: minioadmin
+  secret_key: minioadmin_secret
 
-health_aggregator:
-  poll_interval_seconds: { env: POLL_INTERVAL_SECONDS,   type: integer, default: 15 }
-  log_path:              { env: LOG_PATH,                type: string,  default: /logs/health.log }
-  # Phase 2: swap log_path for an S3 sink — only the writer module changes.
+auth:
+  jwt_secret: change_me_in_production
+  jwt_expires_in: 15m
 
-ssh:
-  port:                  { env: SSH_PORT,                type: integer, default: 2222 }
-  # See docs/SSH_ACCESS.md for the full hardening runbook.
+scaling:
+  server_replicas: 3
+  rtc_replicas: 3
+
+ci_cd:
+  gitea_secret: changeme
+  woodpecker_secret: changeme
+
+log_hygiene:
+  staging_keep_logs_in:
+    - src/App.tsx
+    - src/main.tsx

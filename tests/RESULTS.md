@@ -145,3 +145,48 @@ WebSocket-based signaling service verified with 10 test cases:
 | R-09 | Join nonexistent room creates it | positive | Join new room. Room created, joined response empty members | **PASS** |
 | R-10 | Signal to nonexistent user | negative | Signal unknown user. Server returns error to sender, doesn't crash | **PASS** |
 
+---
+
+## Phase 4 Verification & Test Results (Load Balancing)
+
+The Nginx upstream load balancer exposing port `8081` distributes traffic dynamically across 3 `server` replicas and 3 `rtc` replicas using the least connections algorithm.
+
+### 1. Endpoint Verification
+- **GET http://localhost:8081/api/health**: Returns HTTP 200 with system dependency summary containing all healthy services.
+- **GET http://localhost:8081/health**: Returns HTTP 200 load balancer direct status response: `{"status":"healthy","service":"load-balancer"}`.
+
+### 2. Concurrency Load Test
+Fired 100 concurrent requests to the load balancer:
+- **Total Requests**: 100
+- **Successes (200 OK)**: 100
+- **Failures**: 0
+- **Latency**: Average 1302ms (min: 801ms, max: 1564ms)
+- **Status**: **PASS**
+
+---
+
+## Phase 5 Verification & Test Results (Central Configuration)
+
+Central configuration file `config/sandbox.config.yaml` controls all deployment parameters.
+
+### 1. Schema Generation Output
+Running `node scripts/generate-env.js` successfully parses YAML and outputs target-specific configuration variables into `.env` and `scripts/log-hygiene/config.json`.
+
+### 2. Command Line Overrides
+Overriding parameters at execution works correctly:
+```bash
+node scripts/generate-env.js --target=fabrik --env=production
+```
+- **Target**: `fabrik`
+- **Environment**: `production`
+- **Status**: **PASS**
+
+### 3. Negative Schema Validation
+Removing required parameters like `jwt_secret` correctly results in exit code 1 with descriptive diagnostics:
+```
+Validation Error: Missing required fields in configuration:
+  auth.jwt_secret
+```
+- **Status**: **PASS**
+
+
