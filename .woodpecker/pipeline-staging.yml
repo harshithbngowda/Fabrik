@@ -1,0 +1,21 @@
+when:
+  - event: push
+    branch: main
+
+steps:
+  run-pipeline:
+    image: docker:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    commands:
+      # 1. Run log hygiene script in staging mode
+      - docker run --rm -v "$PWD":/app -w /app/scripts/log-hygiene node:20-alpine sh -c "npm install && node strip-logs.js --mode=staging --target=../../client/src"
+      
+      # 2. Build Docker images
+      - docker compose -f infra/docker-compose.yml -f infra/docker-compose.override.yml build
+      
+      # 3. Run sanity test suite
+      - docker run --rm --network=host -v "$PWD":/app -w /app/tests node:20-alpine sh -c "npm install && npm run test:sanity"
+      
+      # 4. Deploy via deploy-private.sh staging & health check
+      - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/app -w /app/scripts/deploy docker:latest sh -c "apk add --no-cache bash curl && bash deploy-private.sh staging"

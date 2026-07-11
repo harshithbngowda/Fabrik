@@ -13,9 +13,11 @@ import Fastify from 'fastify';
 import fastifyJwt from '@fastify/jwt';
 import { runMigrations } from './db/migrate';
 import { authRoutes } from './modules/auth/auth.routes';
+import { usersRoutes } from './modules/users/users.routes';
 import { db } from './db';
 import { storageService } from './modules/storage/minio-storage.service';
 import { pingMongo } from './modules/health/mongo-health';
+import { pingRtc } from './modules/health/rtc-health';
 
 // Extend Fastify Instance to recognize the authenticate decorator
 declare module 'fastify' {
@@ -49,12 +51,14 @@ app.decorate('authenticate', async (request: any, reply: any) => {
 
 // ── Register Routes ────────────────────────────────────────────────────────
 app.register(authRoutes, { prefix: '/api/auth' });
+app.register(usersRoutes, { prefix: '' });
 
 // ── Health Endpoint ────────────────────────────────────────────────────────
 app.get('/api/health', async (_req, reply) => {
   let postgresStatus = 'healthy';
   let storageStatus = 'healthy';
   let mongoStatus = 'healthy';
+  let rtcStatus = 'healthy';
 
   try {
     // Simple query to verify DB connection
@@ -81,10 +85,19 @@ app.get('/api/health', async (_req, reply) => {
     mongoStatus = 'unhealthy';
   }
 
+  try {
+    const isRtcAlive = await pingRtc();
+    if (!isRtcAlive) {
+      rtcStatus = 'unhealthy';
+    }
+  } catch (err) {
+    rtcStatus = 'unhealthy';
+  }
+
   let status = 'healthy';
   if (postgresStatus === 'unhealthy' || storageStatus === 'unhealthy') {
     status = 'unhealthy';
-  } else if (mongoStatus === 'unhealthy') {
+  } else if (mongoStatus === 'unhealthy' || rtcStatus === 'unhealthy') {
     status = 'degraded';
   }
 
@@ -97,6 +110,7 @@ app.get('/api/health', async (_req, reply) => {
       postgres: postgresStatus,
       storage:  storageStatus,
       mongo:    mongoStatus,
+      rtc:      rtcStatus,
     },
   });
 });

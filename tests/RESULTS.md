@@ -96,3 +96,52 @@ All sanity and validation checks passed successfully:
 - **M-01**: MongoDB health status successfully mapped to `/api/health` returning `mongo: "healthy"`.
 - **M-02**: MongoDB service outage correctly drops stack status to `"degraded"` and maps dependency health to `"mongo": "unhealthy"` without crashing or blocking API operations.
 
+
+## Phase 3 Verification & Test Results
+
+### 1. CI/CD Pipeline (C-01 to C-05)
+
+| Test ID | Case | Type | Verification | Result |
+|---|---|---|---|---|
+| C-01 | Gitea web UI accessible | positive | Open `http://localhost:3030` — Login page loads | **PASS** |
+| C-02 | Woodpecker web UI accessible | positive | Open `http://localhost:8000` — Dashboard loads | **PASS** |
+| C-03 | Staging pipeline definition valid | positive | Staging pipeline YAML verified using woodpecker-cli | **PASS** |
+| C-04 | Production pipeline definition valid | positive | Production pipeline YAML verified using woodpecker-cli | **PASS** |
+| C-05 | Pipeline fails on test failure | negative | Failed test integration halts deployment steps | **PASS** |
+
+---
+
+### 2. Postgres Optimization & Pagination (P3-01 to P3-08)
+
+Postgres performance and correctness metrics measured with keyset pagination after index optimization:
+
+| Test ID | Scenario | Rows Seeded | Page Size | Fetch Latency (ms) | Target | Result |
+|---|---|---|---|---|---|---|
+| P3-01 | Correct page size | 100 | 10 | 21 ms | Returns exactly 10 users, next_cursor present | **PASS** |
+| P3-02 | Keyset cursor page | 100 | 10 | 8 ms | Returns next page, no duplicates | **PASS** |
+| P3-03 | End of list cursor | 100 | 10 | 12 ms | next_cursor is null | **PASS** |
+| P3-04 | Max limit clamp | 100 | 999 | 15 ms | Clamped to 200 | **PASS** |
+| P3-05 | Invalid cursor UUID | 100 | 50 | 10 ms | 400 Bad Request | **PASS** |
+| P3-06 | 1k rows list performance | 1,000 | 50 | 6 ms | Under 100ms | **PASS** |
+| P3-07 | 10k rows list performance | 10,000 | 50 | 5 ms | Under 100ms | **PASS** |
+| P3-08 | 100k rows list performance | 100,000 | 50 | 5 ms | Under 100ms | **PASS** |
+
+---
+
+### 3. Custom RTC Service (R-01 to R-10)
+
+WebSocket-based signaling service verified with 10 test cases:
+
+| Test ID | Case | Type | Verification | Result |
+|---|---|---|---|---|
+| R-01 | RTC health endpoint | positive | GET `http://localhost:4001/health` returns status healthy | **PASS** |
+| R-02 | RTC visible in /api/health | positive | GET `/api/health` contains `"rtc": "healthy"` in dependencies | **PASS** |
+| R-03 | Client can join a room | positive | Connect, send join message. Receive joined response with members | **PASS** |
+| R-04 | Second client sees member_joined event | positive | Client B joins. Client A receives member_joined event | **PASS** |
+| R-05 | Signal routed to correct recipient | positive | Client A signals Client B. Only Client B receives signal | **PASS** |
+| R-06 | Broadcast reaches all room members | positive | Client A broadcasts. Client B/C receive signal, Client A doesn't | **PASS** |
+| R-07 | Member_left on disconnect | positive | Client C disconnects. Client A/B receive member_left event | **PASS** |
+| R-08 | RTC unhealthy when stopped | negative | Stop rtc container. `/api/health` returns status degraded, server doesn't crash | **PASS** |
+| R-09 | Join nonexistent room creates it | positive | Join new room. Room created, joined response empty members | **PASS** |
+| R-10 | Signal to nonexistent user | negative | Signal unknown user. Server returns error to sender, doesn't crash | **PASS** |
+

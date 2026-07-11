@@ -68,10 +68,14 @@ services:
       MONGO_USER: ${MONGO_USER:-fabrik}
       MONGO_PASSWORD: ${MONGO_PASSWORD:-fabriksecret}
       MONGO_DB: ${MONGO_DB:-fabrikdb}
+      # RTC signaling service
+      RTC_HOST: rtc
+      RTC_PORT: "4001"
     depends_on:
       - postgres
       - storage
       - mongo
+      - rtc
     networks:
       - fabrik-net
     restart: unless-stopped
@@ -120,6 +124,78 @@ services:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-fabrik}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-fabriksecret}
       MONGO_INITDB_DATABASE: ${MONGO_DB:-fabrikdb}
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # gitea — Self-hosted Git server (Phase 3 Part A)
+  # --------------------------------------------------------------------------
+  gitea:
+    image: gitea/gitea:latest
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      - GITEA__database__DB_TYPE=sqlite3
+    volumes:
+      - gitea_data:/data
+    ports:
+      - "3030:3000"
+      - "2223:22"
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # woodpecker-server — CI orchestrator (Phase 3 Part A)
+  # --------------------------------------------------------------------------
+  woodpecker-server:
+    image: woodpeckerci/woodpecker-server:v3
+    ports:
+      - "8000:8000"
+    volumes:
+      - woodpecker_server_data:/var/lib/woodpecker
+    environment:
+      - WOODPECKER_OPEN=true
+      - WOODPECKER_HOST=${WOODPECKER_HOST:-http://localhost:8000}
+      - WOODPECKER_AGENT_SECRET=${WOODPECKER_SECRET}
+      - WOODPECKER_GITEA=true
+      - WOODPECKER_GITEA_URL=${WOODPECKER_GITEA_URL:-http://gitea:3000}
+      - WOODPECKER_GITEA_CLIENT=${WOODPECKER_GITEA_CLIENT}
+      - WOODPECKER_GITEA_SECRET=${WOODPECKER_GITEA_SECRET}
+      - WOODPECKER_GITEA_SKIP_VERIFY=true
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # woodpecker-agent — CI runner (Phase 3 Part A)
+  # --------------------------------------------------------------------------
+  woodpecker-agent:
+    image: woodpeckerci/woodpecker-agent:v3
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WOODPECKER_SERVER=woodpecker-server:9000
+      - WOODPECKER_AGENT_SECRET=${WOODPECKER_SECRET}
+      - WOODPECKER_BACKEND_DOCKER_NETWORK=infra_fabrik-net
+    depends_on:
+      - woodpecker-server
+    networks:
+      - fabrik-net
+    restart: unless-stopped
+
+
+  # --------------------------------------------------------------------------
+  # rtc — Fabrik WebSocket signaling server (Phase 3 Part C)
+  # --------------------------------------------------------------------------
+  rtc:
+    build:
+      context: ../rtc
+    environment:
+      RTC_PORT: "4001"
+    ports:
+      - "4001:4001"
+    networks:
+      - fabrik-net
     restart: unless-stopped
 
   # --------------------------------------------------------------------------
@@ -172,3 +248,5 @@ volumes:
   pg_data:
   minio_data:
   mongo_data:
+  gitea_data:
+  woodpecker_server_data:
