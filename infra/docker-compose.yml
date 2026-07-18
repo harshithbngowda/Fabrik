@@ -16,8 +16,7 @@ services:
   # gateway — Nginx reverse proxy, the only host-facing entry point
   # --------------------------------------------------------------------------
   gateway:
-    build:
-      context: ../gateway
+    image: harshithbngowda/fabrik-gateway:latest
     ports:
       - "${GATEWAY_PORT:-8080}:80"
     depends_on:
@@ -31,8 +30,7 @@ services:
   # client — Vite/React placeholder, served by Nginx
   # --------------------------------------------------------------------------
   client:
-    build:
-      context: ../client
+    image: harshithbngowda/fabrik-client:latest
     networks:
       - fabrik-net
     restart: unless-stopped
@@ -41,8 +39,7 @@ services:
   # server — Fastify API server (auth, health, future modules)
   # --------------------------------------------------------------------------
   server:
-    build:
-      context: ../server
+    image: harshithbngowda/fabrik-server:latest
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: "4000"
@@ -190,8 +187,7 @@ services:
   # rtc — Fabrik WebSocket signaling server (Phase 3 Part C)
   # --------------------------------------------------------------------------
   rtc:
-    build:
-      context: ../rtc
+    image: harshithbngowda/fabrik-rtc:latest
     environment:
       RTC_PORT: "4001"
     deploy:
@@ -206,8 +202,7 @@ services:
   # Writer is behind an interface; Phase 2 swaps the file sink for S3.
   # --------------------------------------------------------------------------
   health-aggregator:
-    build:
-      context: ../scripts/health-aggregator
+    image: harshithbngowda/fabrik-health-aggregator:latest
     environment:
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-15}
       LOG_PATH: /logs/health.log
@@ -245,6 +240,7 @@ services:
       - ../load-balancer/nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
       - "8081:8081"
+      - "4001:4001"
     networks:
       - fabrik-net
     depends_on:

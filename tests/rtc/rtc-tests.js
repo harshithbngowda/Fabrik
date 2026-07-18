@@ -109,8 +109,10 @@ async function main() {
   console.log('\n--- R-04: second client gets member_joined ---');
   const wsB = await connect();
 
-  // Set up listener on wsA *before* wsB joins
+  // Set up listeners on both wsA and wsB *before* wsB joins
   const memberJoinedPromise = nextMessage(wsA, 3000);
+  const joinedBPromise = nextMessage(wsB, 3000);
+
   sendMsg(wsB, { type: 'join', room: 'room-test', user_id: 'user-B' });
 
   const r04memberJoined = await memberJoinedPromise;
@@ -119,8 +121,8 @@ async function main() {
   ok('R-04 user_id correct', r04memberJoined.user_id === 'user-B',
      `user_id=${r04memberJoined.user_id}`);
 
-  // Drain wsB's joined ack
-  const r04joinedB = await nextMessage(wsB, 2000);
+  // Resolve wsB's joined ack
+  const r04joinedB = await joinedBPromise;
   ok('R-04 wsB joined includes user-A', r04joinedB.members?.includes('user-A'),
      `members=${JSON.stringify(r04joinedB.members)}`);
 
@@ -203,8 +205,8 @@ async function main() {
   console.log('\n--- R-08: RTC unhealthy when stopped ---');
   const { execSync } = require('child_process');
   try {
-    execSync('docker stop infra-rtc-1', { stdio: 'ignore' });
-    console.log('  rtc container stopped, waiting 4s for health check...');
+    execSync('docker stop infra-rtc-1 infra-rtc-2 infra-rtc-3', { stdio: 'ignore' });
+    console.log('  rtc containers stopped, waiting 4s for health check...');
     await sleep(4000);
     const r08 = await httpGet('http://localhost:8080/api/health');
     ok('R-08 rtc unhealthy', r08.data?.dependencies?.rtc === 'unhealthy',
@@ -214,8 +216,8 @@ async function main() {
     ok('R-08 server did not crash', r08.status === 200,
        `httpStatus=${r08.status}`);
   } finally {
-    console.log('  Restarting rtc container...');
-    execSync('docker start infra-rtc-1', { stdio: 'ignore' });
+    console.log('  Restarting rtc containers...');
+    execSync('docker start infra-rtc-1 infra-rtc-2 infra-rtc-3', { stdio: 'ignore' });
     await sleep(3000);
     const healthAfter = await httpGet('http://localhost:8080/api/health');
     console.log(`  Post-restart rtc=${healthAfter.data?.dependencies?.rtc} status=${healthAfter.data?.status}`);
